@@ -77,6 +77,8 @@
     if (typeof o.len === 'number' && LENS.indexOf(o.len) >= 0) st.len = o.len;
     if (typeof o.rollover === 'boolean') st.rollover = o.rollover;
     if (o.bellMode === 'notify' || o.bellMode === 'page') st.bellMode = o.bellMode;
+    if (typeof o.reminder === 'boolean') st.reminder = o.reminder;
+    if (typeof o.lastBell === 'string') st.lastBell = o.lastBell;
     if (o.done && typeof o.done === 'object') {
       Object.keys(o.done).forEach(function (k) { if (o.done[k]) st.done[k] = true; });
     }
