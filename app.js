@@ -53,6 +53,18 @@
   var KEY = 'moza-study-plan.v1';
   var OLD_KEY = 'study-plan.v1';
 
+  /* ---------- إعدادات النسخة اللي بتتباع (سطر واحد لكل حاجة) ---------- */
+  var CONFIG = {
+    price: 120,
+    currency: 'جنيه',
+    trialMinutes: 120,
+    storeUrl: '',                      /* ← لينك المتجر هنا */
+    whatsapp: '201276840850',          /* بديل مؤقت لحد ما المتجر يجهز */
+    unlockHash: '6851dded79961036ee53b3ad531ca3978714ed716d2b64cf608dd3c759f3e570'   /* SHA-256 لكود الفتح */
+  };
+  var TRIAL_KEY = 'moza-study-plan.trial';
+  var UNLOCK_KEY = 'moza-study-plan.unlocked';
+
   /* ---------- 2. الحالة ---------- */
   function pad(n){ return String(n).padStart(2, '0'); }
   function isoOf(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -66,6 +78,7 @@
     return {
       start: todayISO(), startTime: '17:00', theme: 'dark', done: {}, len: 50,
       rollover: true, reminder: false, bellMode: 'page', lastBell: '', imported: false,
+      trialStart: 0, unlocked: false,
       cycles: {date: todayISO(), n: 0, focus: 0, brk: 0}
     };
   }
@@ -79,6 +92,8 @@
     if (o.bellMode === 'notify' || o.bellMode === 'page') st.bellMode = o.bellMode;
     if (typeof o.reminder === 'boolean') st.reminder = o.reminder;
     if (typeof o.lastBell === 'string') st.lastBell = o.lastBell;
+    if (typeof o.trialStart === 'number' && o.trialStart > 0) st.trialStart = o.trialStart;
+    if (o.unlocked === true) st.unlocked = true;
     if (o.done && typeof o.done === 'object') {
       Object.keys(o.done).forEach(function (k) { if (o.done[k]) st.done[k] = true; });
     }
@@ -606,6 +621,105 @@
     document.title = '⏰ المذاكرة بعد نص ساعة · خطة المذاكرة';
   }
 
+  /* ---------- 9ب. التجربة المجانية والقفل ---------- */
+  function readNum(k){ try { return Number(localStorage.getItem(k)) || 0; } catch (e) { return 0; } }
+  function trialStart(){
+    var a = readNum(TRIAL_KEY), b = Number(S.trialStart) || 0;
+    var start = (a && b) ? Math.min(a, b) : (a || b);
+    if (!start) start = Date.now();
+    try { localStorage.setItem(TRIAL_KEY, String(start)); } catch (e) {}
+    if (S.trialStart !== start) { S.trialStart = start; save(); }
+    return start;
+  }
+  function isUnlocked(){
+    try { if (localStorage.getItem(UNLOCK_KEY) === '1') return true; } catch (e) {}
+    return S.unlocked === true;
+  }
+  function setUnlocked(){
+    S.unlocked = true; save();
+    try { localStorage.setItem(UNLOCK_KEY, '1'); } catch (e) {}
+  }
+  function trialLeft(){ return CONFIG.trialMinutes * 60000 - (Date.now() - trialStart()); }
+  function fmtLeft(ms){
+    var m = Math.max(0, Math.ceil(ms / 60000));
+    if (m >= 60) { var h = Math.floor(m / 60), r = m % 60; return r ? (h + ' ساعة و' + r + ' دقيقة') : (h + ' ساعة'); }
+    return m + ' دقيقة';
+  }
+  function renderTrial(){
+    var bar = $('#trial-bar'), lock = $('#lock');
+    if (!bar || !lock) return;
+    if (isUnlocked()) {
+      bar.hidden = true; lock.hidden = true;
+      document.body.classList.remove('trial-on', 'locked');
+      return;
+    }
+    var left = trialLeft();
+    if (left > 0) {
+      bar.hidden = false;
+      var b = bar.querySelector('b');
+      if (b) b.textContent = fmtLeft(left);
+      document.body.classList.add('trial-on');
+      document.body.classList.remove('locked');
+      lock.hidden = true;
+    } else {
+      bar.hidden = true;
+      document.body.classList.remove('trial-on');
+      document.body.classList.add('locked');
+      lock.hidden = false;
+    }
+  }
+  function normCode(v){ return String(v || '').replace(/\s+/g, '').toUpperCase(); }
+  function sha256Hex(text){
+    if (!(window.crypto && window.crypto.subtle && window.TextEncoder)) return Promise.resolve('');
+    var data = new TextEncoder().encode(text);
+    return window.crypto.subtle.digest('SHA-256', data).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (x) {
+        return ('0' + x.toString(16)).slice(-2);
+      }).join('');
+    });
+  }
+  function tryUnlock(){
+    var input = $('#lock-input'), msg = $('#lock-msg');
+    if (!input || !msg) return;
+    var code = normCode(input.value);
+    if (!code) { msg.textContent = 'اكتبي الكود الأول.'; msg.className = 'lock-msg bad'; return; }
+    msg.textContent = 'بنتأكد من الكود…'; msg.className = 'lock-msg';
+    sha256Hex(code).then(function (h) {
+      if (!h) { msg.textContent = 'مش قادر أتحقق من الكود في المتصفح ده. جرّبي من كروم.'; msg.className = 'lock-msg bad'; return; }
+      if (h === CONFIG.unlockHash) {
+        setUnlocked();
+        input.value = '';
+        msg.textContent = ''; msg.className = 'lock-msg';
+        renderTrial();
+        toast('اتفتحت — يلا نذاكر!', 4000);
+      } else {
+        msg.textContent = 'الكود مش صح. راجعي الكود اللي وصلك بعد الدفع وجرّبي تاني.';
+        msg.className = 'lock-msg bad';
+      }
+    }).catch(function () {
+      msg.textContent = 'حصلت مشكلة في التحقق. جرّبي تاني.';
+      msg.className = 'lock-msg bad';
+    });
+  }
+  function wireLock(){
+    var buy = $('#lock-buy');
+    if (buy) {
+      if (CONFIG.storeUrl) {
+        buy.setAttribute('href', CONFIG.storeUrl);
+        buy.setAttribute('target', '_blank');
+        buy.setAttribute('rel', 'noopener');
+        buy.textContent = 'اشتري الخطة';
+      } else {
+        buy.setAttribute('href', 'https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent('عايزة أشتري خطة المذاكرة'));
+        buy.setAttribute('target', '_blank');
+        buy.setAttribute('rel', 'noopener');
+        buy.textContent = 'اطلبيها على واتساب';
+      }
+    }
+    var priceEl = $('#lock-price');
+    if (priceEl) priceEl.innerHTML = CONFIG.price + ' <small>' + CONFIG.currency + '</small>';
+  }
+
   /* ---------- 10. الأحداث ---------- */
   function applyTheme(){
     document.documentElement.setAttribute('data-theme', S.theme);
@@ -721,8 +835,15 @@
     }
   });
 
+  document.addEventListener('click', function (ev) {
+    if (ev.target.closest('#lock-submit')) { tryUnlock(); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && ev.target && ev.target.id === 'lock-input') { ev.preventDefault(); tryUnlock(); }
+  });
+
   window.addEventListener('hashchange', function () { switchView(currentView(), true); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { bellNote(); checkBell(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { bellNote(); checkBell(); renderTrial(); } });
 
   /* ---------- 11. الإقلاع ---------- */
   applyTheme();
@@ -730,6 +851,9 @@
   refresh();
   switchView(currentView(), true);
   bellState();
+  wireLock();
+  renderTrial();
+  setInterval(renderTrial, 15000);
   setInterval(checkBell, 30000);
   if (S.imported) { toast('نقلت تقدمك من النسخة القديمة'); }
 
