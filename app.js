@@ -326,7 +326,7 @@
         '<button class="day-head" type="button" data-day-toggle="' + day.d + '" aria-expanded="' + isOpen + '">' +
           '<span class="day-num' + (t >= DAY_TICKS ? ' done' : '') + '">' + (t >= DAY_TICKS ? '✓' : day.d) + '</span>' +
           '<span class="day-txt"><strong>' + title + '</strong><span>' + sub + '</span></span>' +
-          '<span class="day-meta"><span class="day-count">' + t + '/10</span>' +
+          '<span class="day-meta">' + (day.d === now ? '<span class="day-flag">النهاردة</span>' : '') + '<span class="day-count">' + t + '/10</span>' +
           '<svg class="chev"><use href="#i-chevron"/></svg></span>' +
         '</button>' +
         '<div class="day-body">' + body + '</div>' +
@@ -376,8 +376,8 @@
     var C = 2 * Math.PI * 96;
     var fillEl = $('#timer-ring-fill');
     fillEl.setAttribute('stroke-dasharray', C.toFixed(1));
-    var ratio = T.total > 0 ? (T.left / T.total) : 0;
-    fillEl.setAttribute('stroke-dashoffset', (C * (1 - clamp(ratio, 0, 1))).toFixed(1));
+    var done = T.total > 0 ? (1 - T.left / T.total) : 0;
+    fillEl.setAttribute('stroke-dashoffset', (C * (1 - clamp(done, 0, 1))).toFixed(1));
     $('#timer-time').textContent = mmss(T.left);
     $('#timer-phase').textContent = T.phase === 'focus' ? 'وقت المذاكرة' : 'وقت البريك';
     $('#timer-state').textContent = T.running ? (T.phase === 'focus' ? 'شغال…' : 'ارتاحي شوية') : (T.left < T.total ? 'واقف' : 'جاهز');
@@ -402,11 +402,12 @@
   function finishPhase(){
     var c = todayCycle();
     if (T.phase === 'focus') {
-      c.n += 1; c.focus += S.len;
-      var bl = breakLen(S.len, c.n);
+      var mins = Math.round(T.total / 60000) || S.len;
+      c.n += 1; c.focus += mins;
+      var bl = breakLen(mins, c.n);
       T.breakMin = bl;
       setPhase('break', bl, false);
-      notify('خلصت ' + S.len + ' دقيقة مذاكرة', 'خدي بريك ' + bl + ' دقيقة.');
+      notify('خلصت ' + mins + ' دقيقة مذاكرة', 'خدي بريك ' + bl + ' دقيقة.');
       toast('خلصت جلسة! بريك ' + bl + ' دقيقة');
     } else {
       c.brk += (T.total / 60000) || 0;
@@ -611,8 +612,12 @@
         return;
       case 'btn-skip':
         stopClock(); T.running = false;
-        if (T.phase === 'focus') { T.left = 0; finishPhase(); }
-        else { setPhase('focus', S.len, false); renderTimer(); }
+        if (T.phase === 'focus') {
+          setPhase('break', breakLen(S.len, todayCycle().n + 1), false);
+          renderTimer(); toast('اتخطّت — بريك ' + T.breakMin + ' دقيقة');
+        } else {
+          setPhase('focus', S.len, false); renderTimer();
+        }
         return;
       case 'btn-reset':
         stopClock(); T.running = false; setPhase('focus', S.len, false); renderTimer(); toast('التايمر اتصفّر');
