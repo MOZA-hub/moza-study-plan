@@ -528,6 +528,27 @@
     b.title = S.reminder ? 'التنبيه شغال — 30 دقيقة قبل المذاكرة' : 'تنبيه قبل المذاكرة — دوسي عشان تشغليه';
     bellNote();
   }
+  function legacyNotify(title, body){
+    try {
+      new Notification(title, {body: body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'moza-plan-bell'});
+      return true;
+    } catch (e) { return false; }
+  }
+  function showNotification(title, body){
+    var opts = {body: body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'moza-plan-bell', renotify: true, dir: 'rtl', lang: 'ar'};
+    var viaSw = null;
+    if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+      viaSw = Promise.race([
+        navigator.serviceWorker.ready.then(function (reg) {
+          if (!reg || typeof reg.showNotification !== 'function') throw new Error('no showNotification');
+          return reg.showNotification(title, opts).then(function () { return true; });
+        }),
+        new Promise(function (_, reject) { setTimeout(function () { reject(new Error('sw timeout')); }, 4000); })
+      ]);
+    }
+    if (!viaSw) return Promise.resolve(legacyNotify(title, body));
+    return viaSw.catch(function () { return legacyNotify(title, body); });
+  }
   function askPermission(){
     return new Promise(function (resolve) {
       var settled = false;
@@ -543,6 +564,7 @@
   function bellOn(mode, msg){
     S.reminder = true; S.bellMode = mode; save(); bellState();
     toast(msg, 7000);
+    if (mode === 'notify') showNotification('التنبيه شغال', 'هوصلك إشعار 30 دقيقة قبل ميعاد المذاكرة.');
   }
   function toggleBell(){
     if (S.reminder) {
@@ -557,7 +579,7 @@
       return;
     }
     if (api === 'denied') {
-      bellOn('page', 'المتصفح رافض إشعارات الموقع، فهفكرك وانت فاتحة الصفحة. لو عايزة إشعار والتطبيق مقفول، اسمحي بالإشعارات من إعدادات الموقع.');
+      bellOn('page', 'المتصفح رافض إشعارات الموقع، فهفكرك وانت فاتحة الصفحة. عشان ترجعي تشغليها: في كروم دوسي على ⋮ ← إعدادات المواقع ← الإشعارات، ولو الصفحة متثبتة على الشاشة الرئيسية شوفي إعدادات التطبيق.');
       return;
     }
     toast('بنسأل المتصفح يسمح بالإشعارات… اختاري «السماح»', 5000);
@@ -577,13 +599,9 @@
     var title = 'المذاكرة بعد نص ساعة';
     var body = 'ميعاد المذاكرة الساعة ' + fmtClock(s) + '. جاهزة؟';
     var notify = bellApi() === 'granted' && bellMode() === 'notify';
-    if (notify) {
-      try { new Notification(title, {body: body, icon: 'icon-192.png', tag: 'moza-plan-bell'}); } catch (e) {}
-    }
-    if (!document.hidden || !notify) {
-      toast('⏰ ' + title + ' — ' + body, 10000);
-      document.title = '⏰ المذاكرة بعد نص ساعة · خطة المذاكرة';
-    }
+    if (notify) showNotification(title, body);
+    toast('⏰ ' + title + ' — ' + body, 12000);
+    document.title = '⏰ المذاكرة بعد نص ساعة · خطة المذاكرة';
   }
 
   /* ---------- 10. الأحداث ---------- */
@@ -702,7 +720,7 @@
   });
 
   window.addEventListener('hashchange', function () { switchView(currentView(), true); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkBell(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { bellNote(); checkBell(); } });
 
   /* ---------- 11. الإقلاع ---------- */
   applyTheme();

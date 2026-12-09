@@ -1,7 +1,7 @@
 /* خطة المذاكرة — service worker */
-var VERSION = 'msp-v6';
+var VERSION = 'msp-v7';
 var SHELL = [
-  './', 'index.html', 'styles.css?v=5', 'app.js?v=5', 'manifest.webmanifest',
+  './', 'index.html', 'styles.css?v=6', 'app.js?v=6', 'manifest.webmanifest',
   'hero.jpg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'
 ];
 var FONT_CACHE = 'msp-fonts';
@@ -71,6 +71,18 @@ self.addEventListener('fetch', function (ev) {
         }
         return res;
       });
+    })
+  );
+});
+
+self.addEventListener('notificationclick', function (ev) {
+  ev.notification.close();
+  ev.waitUntil(
+    self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        if ('focus' in list[i]) return list[i].focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow('./');
     })
   );
 });
