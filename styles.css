@@ -491,3 +491,29 @@ body.locked{overflow:hidden}
 
 /* لازم تختفي فعلاً لما hidden */
 .trial-bar[hidden], .lock[hidden]{display:none !important}
+
+/* ---------- علامة MOZA المائية (نسخة البيع بس، مش في الصفحة الخاصة) ---------- */
+:root{ --wm-img:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27200%27%20height%3D%27140%27%3E%3Ctext%20x%3D%27100%27%20y%3D%2778%27%20font-family%3D%27sans-serif%27%20font-size%3D%2724%27%20font-weight%3D%27700%27%20letter-spacing%3D%272%27%20text-anchor%3D%27middle%27%20fill%3D%27%23ffffff%27%20transform%3D%27rotate%28-28%20100%2078%29%27%3EMOZA%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+html[data-theme="light"]{ --wm-img:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27200%27%20height%3D%27140%27%3E%3Ctext%20x%3D%27100%27%20y%3D%2778%27%20font-family%3D%27sans-serif%27%20font-size%3D%2724%27%20font-weight%3D%27700%27%20letter-spacing%3D%272%27%20text-anchor%3D%27middle%27%20fill%3D%27%230b1310%27%20transform%3D%27rotate%28-28%20100%2078%29%27%3EMOZA%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+
+/* طبقة تحت المحتوى: باينة في الفراغات */
+body::after{
+  content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:var(--wm-img); background-size:200px 140px; background-repeat:repeat;
+  opacity:.09;
+}
+/* طبقة خفيفة جداً فوق المحتوى: عشان العلامة تفضل في أي سكرين شوت حتى فوق الكروت */
+html::after{
+  content:''; position:fixed; inset:0; z-index:50; pointer-events:none;
+  background-image:var(--wm-img); background-size:200px 140px; background-repeat:repeat;
+  opacity:.035;
+}
+html[data-theme="light"] body::after{opacity:.11}
+html[data-theme="light"] html::after{opacity:.045}
+
+.wm-mark{
+  display:inline-block; margin-inline-start:6px; vertical-align:2px;
+  font-family:var(--f-n); font-size:9.5px; font-weight:700; letter-spacing:1.4px;
+  color:var(--brand-ink); border:1px solid var(--line-2); border-radius:6px; padding:0 5px 1px;
+}
+@media print{ html::after, body::after{ opacity:.18 } }
