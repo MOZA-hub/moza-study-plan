@@ -65,7 +65,7 @@
   function freshState(){
     return {
       start: todayISO(), startTime: '17:00', theme: 'dark', done: {}, len: 50,
-      rollover: true, reminder: false, lastBell: '', imported: false,
+      rollover: true, reminder: false, bellMode: 'page', lastBell: '', imported: false,
       cycles: {date: todayISO(), n: 0, focus: 0, brk: 0}
     };
   }
@@ -76,6 +76,7 @@
     if (o.theme === 'light' || o.theme === 'dark') st.theme = o.theme;
     if (typeof o.len === 'number' && LENS.indexOf(o.len) >= 0) st.len = o.len;
     if (typeof o.rollover === 'boolean') st.rollover = o.rollover;
+    if (o.bellMode === 'notify' || o.bellMode === 'page') st.bellMode = o.bellMode;
     if (o.done && typeof o.done === 'object') {
       Object.keys(o.done).forEach(function (k) { if (o.done[k]) st.done[k] = true; });
     }
@@ -160,10 +161,11 @@
     while (i >= 1 && dayDone(i)) { n++; i--; }
     return n;
   }
-  function toast(msg){
+  function toast(msg, ms){
     var t = $('#toast'); if (!t) return;
     t.textContent = msg; t.classList.add('on');
-    clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('on'); }, 2600);
+    clearTimeout(t._t);
+    t._t = setTimeout(function () { t.classList.remove('on'); }, ms || 2600);
   }
   function todayCycle(){
     if (!S.cycles || S.cycles.date !== todayISO()) S.cycles = {date: todayISO(), n: 0, focus: 0, brk: 0};
@@ -501,25 +503,46 @@
   }
 
   /* ---------- 9. جرس التنبيه ---------- */
+  function bellApi(){
+    try {
+      if (typeof window.Notification === 'undefined') return 'none';
+      if (typeof Notification.requestPermission !== 'function') return 'none';
+      return Notification.permission || 'default';
+    } catch (e) { return 'none'; }
+  }
+  function bellMode(){ return S.bellMode === 'notify' ? 'notify' : 'page'; }
+  function bellNote(){
+    var el = $('#bell-note'); if (!el) return;
+    var api = bellApi();
+    if (!S.reminder) {
+      el.textContent = 'جرس التنبيه فوق بيوصلك 30 دقيقة قبل ميعاد المذاكرة. دوسي عليه عشان تشغليه، وهقولك على طول إذا كان المتصفح سامح بالإشعارات ولا لأ.';
+    } else if (api === 'granted' && bellMode() === 'notify') {
+      el.textContent = 'التنبيه شغال: بيوصلك إشعار 30 دقيقة قبل المذاكرة، والصفحة مفتوحة أو التطبيق في الخلفية. لو قفلتي التطبيق خالص مش هيوصلك.';
+    } else {
+      el.textContent = 'التنبيه شغال بس جوه الصفحة: هتشوفي تنبيه 30 دقيقة قبل المذاكرة وانت فاتحة الصفحة. عشان يوصلك والتطبيق مقفول، افتحي اللينك في سفاري أو كروم واسمحي بالإشعارات، ولو على الآيفون ضيفي الصفحة على الشاشة الرئيسية.';
+    }
+  }
   function bellState(){
     var b = $('#btn-bell');
     b.setAttribute('aria-pressed', S.reminder ? 'true' : 'false');
-    b.title = S.reminder ? 'التنبيه شغال — 30 دقيقة قبل المذاكرة' : 'تنبيه قبل المذاكرة';
+    b.title = S.reminder ? 'التنبيه شغال — 30 دقيقة قبل المذاكرة' : 'تنبيه قبل المذاكرة — دوسي عشان تشغليه';
+    bellNote();
   }
-  function checkBell(){
-    if (!S.reminder) return;
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    var s = startClock(), now = Date.now(), diff = s.getTime() - now;
-    if (diff > 0 && diff <= 30 * 60000 && S.lastBell !== todayISO()) {
-      S.lastBell = todayISO(); save();
+  function askPermission(){
+    return new Promise(function (resolve) {
+      var settled = false;
+      function done(v){ if (!settled) { settled = true; resolve(v); } }
       try {
-        new Notification('المذاكرة بعد نص ساعة', {
-          body: 'ميعاد المذاكرة الساعة ' + fmtClock(s) + '. جاهزة؟',
-          icon: 'icon-192.png', tag: 'moza-plan-bell'
-        });
-      } catch (e) {}
-      toast('جرس: المذاكرة بعد نص ساعة');
-    }
+        var r = Notification.requestPermission(done);
+        if (r && typeof r.then === 'function') {
+          r.then(done).catch(function () { done('denied'); });
+        }
+      } catch (e) { done('error'); }
+    });
+  }
+  function bellOn(mode, msg){
+    S.reminder = true; S.bellMode = mode; save(); bellState();
+    toast(msg, 7000);
   }
   function toggleBell(){
     if (S.reminder) {
@@ -527,16 +550,40 @@
       toast('التنبيه اتقفل');
       return;
     }
-    if (!('Notification' in window)) { toast('المتصفح ده مش بيدعم الإشعارات'); return; }
-    Notification.requestPermission().then(function (p) {
-      if (p === 'granted') {
-        S.reminder = true; save(); bellState();
-        toast('التنبيه شغال — 30 دقيقة قبل المذاكرة');
-      } else {
-        S.reminder = false; save(); bellState();
-        toast('الإشعارات مرفوضة من إعدادات المتصفح');
-      }
-    }).catch(function () { toast('مش قادر أشغّل الإشعارات'); });
+    var api = bellApi();
+    if (api === 'granted') { bellOn('notify', 'التنبيه شغال — هيوصلك إشعار 30 دقيقة قبل المذاكرة'); return; }
+    if (api === 'none') {
+      bellOn('page', 'الإشعارات مش متاحة في المتصفح ده، فهفكرك وانت فاتحة الصفحة. عشان يوصلك والتطبيق مقفول: افتحي اللينك في سفاري أو كروم، ولو على الآيفون ضيفي الصفحة على الشاشة الرئيسية الأول.');
+      return;
+    }
+    if (api === 'denied') {
+      bellOn('page', 'المتصفح رافض إشعارات الموقع، فهفكرك وانت فاتحة الصفحة. لو عايزة إشعار والتطبيق مقفول، اسمحي بالإشعارات من إعدادات الموقع.');
+      return;
+    }
+    toast('بنسأل المتصفح يسمح بالإشعارات… اختاري «السماح»', 5000);
+    askPermission().then(function (p) {
+      if (p === 'granted') bellOn('notify', 'التنبيه شغال — هيوصلك إشعار 30 دقيقة قبل المذاكرة');
+      else if (p === 'denied') bellOn('page', 'الإشعارات مرفوضة، فهفكرك وانت فاتحة الصفحة. لو عايزة إشعار والتطبيق مقفول، اسمحي بيها من إعدادات الموقع.');
+      else if (p === 'default') toast('لسه مستنية موافقتك على الإشعارات. بعد ما تسمحي، دوسي على الجرس تاني.', 7000);
+      else bellOn('page', 'مش قادر أشغّل الإشعارات في المتصفح ده، فهفكرك وانت فاتحة الصفحة.');
+    });
+  }
+  function checkBell(){
+    if (!S.reminder) return;
+    var s = startClock(), now = Date.now(), diff = s.getTime() - now;
+    if (!(diff > 0 && diff <= 30 * 60000)) return;
+    if (S.lastBell === todayISO()) return;
+    S.lastBell = todayISO(); save();
+    var title = 'المذاكرة بعد نص ساعة';
+    var body = 'ميعاد المذاكرة الساعة ' + fmtClock(s) + '. جاهزة؟';
+    var notify = bellApi() === 'granted' && bellMode() === 'notify';
+    if (notify) {
+      try { new Notification(title, {body: body, icon: 'icon-192.png', tag: 'moza-plan-bell'}); } catch (e) {}
+    }
+    if (!document.hidden || !notify) {
+      toast('⏰ ' + title + ' — ' + body, 10000);
+      document.title = '⏰ المذاكرة بعد نص ساعة · خطة المذاكرة';
+    }
   }
 
   /* ---------- 10. الأحداث ---------- */

@@ -1,7 +1,7 @@
 /* خطة المذاكرة — service worker */
-var VERSION = 'msp-v5';
+var VERSION = 'msp-v6';
 var SHELL = [
-  './', 'index.html', 'styles.css?v=4', 'app.js?v=4', 'manifest.webmanifest',
+  './', 'index.html', 'styles.css?v=5', 'app.js?v=5', 'manifest.webmanifest',
   'hero.jpg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'
 ];
 var FONT_CACHE = 'msp-fonts';
