@@ -57,7 +57,7 @@
   var CONFIG = {
     price: 120,
     currency: 'جنيه',
-    trialMinutes: 120,
+    trialMinutes: 2880,                /* التجربة يومين كاملين (48 ساعة) */
     storeUrl: 'https://moza-store.surge.sh',  /* لينك المتجر */
     launch: { price: 100, endsAt: '2026-12-10T14:20:00+02:00' },  /* سعر الإطلاق لحد امتى */
     whatsapp: '201276840850',          /* بديل مؤقت لحد ما المتجر يجهز */
@@ -643,8 +643,13 @@
   function trialLeft(){ return CONFIG.trialMinutes * 60000 - (Date.now() - trialStart()); }
   function fmtLeft(ms){
     var m = Math.max(0, Math.ceil(ms / 60000));
-    if (m >= 60) { var h = Math.floor(m / 60), r = m % 60; return r ? (h + ' ساعة و' + r + ' دقيقة') : (h + ' ساعة'); }
-    return m + ' دقيقة';
+    if (m <= 0) return 'أقل من دقيقة';
+    var d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), r = m % 60;
+    var out = [];
+    if (d > 0) out.push(d === 1 ? 'يوم' : d === 2 ? 'يومين' : (d <= 10 ? d + ' أيام' : d + ' يوم'));
+    if (h > 0) out.push(h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : (h <= 10 ? h + ' ساعات' : h + ' ساعة'));
+    if (r > 0 && d === 0) out.push(r === 1 ? 'دقيقة' : r === 2 ? 'دقيقتين' : (r <= 10 ? r + ' دقايق' : r + ' دقيقة'));
+    return out.join(' و');
   }
   function renderTrial(){
     var bar = $('#trial-bar'), lock = $('#lock');
