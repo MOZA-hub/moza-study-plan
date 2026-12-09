@@ -237,8 +237,8 @@
     $('#hero-pct').textContent = pct + '%';
     var C = 2 * Math.PI * 52;
     var fill = $('#hero-ring-fill');
-    fill.setAttribute('stroke-dasharray', C.toFixed(1));
-    fill.setAttribute('stroke-dashoffset', (C * (1 - ticks / TOTAL_TICKS)).toFixed(1));
+    fill.style.strokeDasharray = C.toFixed(1);
+    fill.style.strokeDashoffset = (C * (1 - ticks / TOTAL_TICKS)).toFixed(1);
 
     $('#chip-left').textContent = 'فاضل ' + (21 - d) + ' يوم';
     var st = streak();
@@ -375,9 +375,9 @@
   function renderTimerFace(){
     var C = 2 * Math.PI * 96;
     var fillEl = $('#timer-ring-fill');
-    fillEl.setAttribute('stroke-dasharray', C.toFixed(1));
+    fillEl.style.strokeDasharray = C.toFixed(1);
     var done = T.total > 0 ? (1 - T.left / T.total) : 0;
-    fillEl.setAttribute('stroke-dashoffset', (C * (1 - clamp(done, 0, 1))).toFixed(1));
+    fillEl.style.strokeDashoffset = (C * (1 - clamp(done, 0, 1))).toFixed(1);
     $('#timer-time').textContent = mmss(T.left);
     $('#timer-phase').textContent = T.phase === 'focus' ? 'وقت المذاكرة' : 'وقت البريك';
     $('#timer-state').textContent = T.running ? (T.phase === 'focus' ? 'شغال…' : 'ارتاحي شوية') : (T.left < T.total ? 'واقف' : 'جاهز');

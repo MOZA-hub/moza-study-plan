@@ -171,7 +171,7 @@ html[data-theme="light"] .hero-photo::after{
 .ring-track{fill:none;stroke:var(--line-2);stroke-width:9}
 .ring-fill{
   fill:none;stroke:url(#none);stroke:var(--brand);stroke-width:9;stroke-linecap:round;
-  stroke-dasharray:327;stroke-dashoffset:327;transition:stroke-dashoffset .6s ease;
+  stroke-dasharray:327;stroke-dashoffset:327;transition:stroke-dashoffset .4s linear;
 }
 .ring-center{
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
@@ -324,7 +324,7 @@ html[data-theme="light"] .hero-photo::after{
 .timer-ring{position:relative;width:min(260px,72vw);aspect-ratio:1;margin:6px auto 14px}
 .timer-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .timer-ring .ring-track{stroke-width:11}
-.timer-ring .ring-fill{stroke-width:11;stroke-dasharray:603;stroke-dashoffset:0}
+.timer-ring .ring-fill{stroke-width:11;stroke-dasharray:603;stroke-dashoffset:603}
 .timer-ring .ring-center{gap:2px}
 .timer-ring .ring-center strong{font-family:var(--f-n);font-size:40px;font-weight:700;letter-spacing:-1px}
 .timer-ring .ring-center span{font-size:12px;color:var(--ink);opacity:.9}
