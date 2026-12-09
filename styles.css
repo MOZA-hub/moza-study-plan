@@ -63,7 +63,13 @@ svg{fill:none}
   box-shadow:0 8px 18px -10px rgba(30,201,138,.9);
 }
 .brand-mark svg{width:21px;height:21px}
-.brand-text{min-width:0}
+.brand-text{min-width:0;display:flex;flex-direction:column;gap:1px}
+.grade-chip{
+  display:inline-block; font-family:var(--f-b); font-size:10px; font-weight:600; line-height:1;
+  letter-spacing:0; color:var(--brand-ink); background:var(--brand-soft);
+  align-self:flex-start; border:1px solid rgba(62,231,162,.32); border-radius:999px; padding:3px 8px; white-space:nowrap;
+}
+html[data-theme="light"] .grade-chip{border-color:rgba(15,169,106,.28)}
 .brand-text h1{
   font-family:var(--f-d); font-size:17px; font-weight:700; margin:0; line-height:1.25; letter-spacing:-.2px;
 }
