@@ -59,6 +59,7 @@
     currency: 'جنيه',
     trialMinutes: 120,
     storeUrl: 'https://moza-store.surge.sh',  /* لينك المتجر */
+    launch: { price: 100, endsAt: '2026-12-10T14:20:00+02:00' },  /* سعر الإطلاق لحد امتى */
     whatsapp: '201276840850',          /* بديل مؤقت لحد ما المتجر يجهز */
     unlockHash: '6851dded79961036ee53b3ad531ca3978714ed716d2b64cf608dd3c759f3e570'   /* SHA-256 لكود الفتح */
   };
@@ -701,6 +702,31 @@
       msg.className = 'lock-msg bad';
     });
   }
+
+  /* ---------- سعر الإطلاق: 100 جنيه لحد وقت محدد وبعدها بيرجع لوحده ---------- */
+  function promoEnds(){
+    var l = CONFIG.launch;
+    var t = l && l.endsAt ? Date.parse(l.endsAt) : NaN;
+    return isFinite(t) ? t : 0;
+  }
+  function promoOn(){ return promoEnds() && Date.now() < promoEnds(); }
+  function priceNow(){ return promoOn() ? CONFIG.launch.price : CONFIG.price; }
+  function promoLabel(){
+    var d = new Date(promoEnds());
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h < 12 ? 'ص' : 'م';
+    var h12 = h % 12; if (!h12) h12 = 12;
+    return d.getDate() + ' ' + MONTH_NAMES[d.getMonth()] + ' ' + h12 + ':' + pad(m) + ' ' + ap;
+  }
+  function renderPrice(){
+    var priceEl = $('#lock-price'), note = $('#lock-note'), on = promoOn();
+    if (priceEl) priceEl.innerHTML = priceNow() + ' <small>' + CONFIG.currency + '</small>';
+    if (note) {
+      note.hidden = !on;
+      if (on) note.textContent = 'سعر الإطلاق لحد ' + promoLabel() + '، وبعدها يرجع ' + CONFIG.price + ' ' + CONFIG.currency + '.';
+    }
+    document.body.classList.toggle('promo-on', !!on);
+  }
   function wireLock(){
     var buy = $('#lock-buy');
     if (buy) {
@@ -716,8 +742,7 @@
         buy.textContent = 'اطلبيها على واتساب';
       }
     }
-    var priceEl = $('#lock-price');
-    if (priceEl) priceEl.innerHTML = CONFIG.price + ' <small>' + CONFIG.currency + '</small>';
+    renderPrice();
   }
 
   /* ---------- 10. الأحداث ---------- */
@@ -853,7 +878,7 @@
   bellState();
   wireLock();
   renderTrial();
-  setInterval(renderTrial, 15000);
+  setInterval(function () { renderTrial(); renderPrice(); }, 15000);
   setInterval(checkBell, 30000);
   if (S.imported) { toast('نقلت تقدمك من النسخة القديمة'); }
 
