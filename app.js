@@ -435,6 +435,8 @@
         rows.push({cls:'', name:PART_SHORT[p] + ' ' + subjectOf(side, day), at:new Date(t.getTime()), mins:mins});
         t = new Date(t.getTime() + mins * 60000);
         partIndex++;
+        var last = (side === 'b' && p === 'h');
+        if (last) return;
         var bl = breakLen(mins, partIndex);
         var long = partIndex % 2 === 0;
         if (long) bl = Math.min(20, bl * 2);
