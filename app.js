@@ -58,7 +58,7 @@
     price: 120,
     currency: 'جنيه',
     trialMinutes: 120,
-    storeUrl: 'https://files.instinct.com/fegvw7jrruov-moza',  /* لينك المتجر */
+    storeUrl: 'https://moza-store.surge.sh',  /* لينك المتجر */
     whatsapp: '201276840850',          /* بديل مؤقت لحد ما المتجر يجهز */
     unlockHash: '6851dded79961036ee53b3ad531ca3978714ed716d2b64cf608dd3c759f3e570'   /* SHA-256 لكود الفتح */
   };
