@@ -151,6 +151,8 @@
     return Math.floor((n - s) / 86400000) + 1;
   }
   function currentDay(){ return clamp(todayIndex(), 1, 20); }
+  /* الخطة ممكن تكون معاينة بأيام أقل من 20: نرجّع آخر يوم متاح بدل ما نقع */
+  function planDayAt(i){ if (!PLAN.length) return {d:1, a:['',''], b:['',''], g:['',''], n:['',''], p:['','']}; if (i > PLAN.length) i = PLAN.length; if (i < 1) i = 1; return PLAN[i - 1] || PLAN[0]; }
   function fmtDate(d){ return DAY_NAMES[d.getDay()] + ' ' + d.getDate() + ' ' + MONTH_NAMES[d.getMonth()]; }
   function fmtClock(d){ var h = d.getHours(), m = d.getMinutes(), ap = h < 12 ? 'ص' : 'م'; h = h % 12 || 12; return h + ':' + pad(m) + ' ' + ap; }
   function startClock(){
@@ -246,7 +248,7 @@
   }
 
   function renderOverview(){
-    var d = currentDay(), day = PLAN[d - 1];
+    var d = currentDay(); if (PLAN.length && d > PLAN.length) d = PLAN.length; var day = planDayAt(d);
     var ticks = allTicks();
     var pct = Math.round(ticks / TOTAL_TICKS * 100);
     $('#hero-day').textContent = 'اليوم ' + d + ' من 20';
@@ -295,7 +297,7 @@
     if (!card) return;
     if (!S.rollover) { card.classList.add('hidden'); return; }
     var now = currentDay(), items = [];
-    for (var d = 1; d < now && d <= 20; d++) {
+    for (var d = 1; d < now && d <= 20 && d <= PLAN.length; d++) {
       var day = PLAN[d - 1];
       ALL_SIDES.forEach(function (side) {
         ['s', 'h'].forEach(function (p) {
@@ -370,7 +372,7 @@
   }
   function renderTimerControls(){
     var segS = $('#seg-subject');
-    var day = PLAN[currentDay() - 1];
+    var day = planDayAt(currentDay());
     if (!segS.getAttribute('data-built')) {
       segS.innerHTML = MAIN_SIDES.map(function (s) {
         return '<button class="seg-btn' + (s === T.subj ? ' on' : '') + '" type="button" data-subj="' + s + '">' + subjectOf(s, day) + '</button>';
@@ -443,7 +445,7 @@
     } catch (e) {}
   }
   function renderSchedule(){
-    var day = PLAN[currentDay() - 1];
+    var day = planDayAt(currentDay());
     var t = startClock();
     var rows = [], partIndex = 0;
     ['a', 'b'].forEach(function (side) {
