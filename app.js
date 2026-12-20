@@ -55,7 +55,7 @@
     price: 50,
     currency: 'جنيه',
     trialMinutes: 2880,                /* التجربة يومين كاملين (48 ساعة) */
-    storeUrl: 'https://moza-store.surge.sh',  /* لينك المتجر */
+    storeUrl: 'https://moza-store.moza-moza11222.workers.dev',  /* لينك المتجر */
     launch: { price: 50, endsAt: '2026-12-10T14:20:00+02:00' },  /* سعر الإطلاق لحد امتى */
     whatsapp: '201276840850',          /* بديل مؤقت لحد ما المتجر يجهز */
     unlockHash: '6851dded79961036ee53b3ad531ca3978714ed716d2b64cf608dd3c759f3e570'   /* SHA-256 لكود الفتح */
