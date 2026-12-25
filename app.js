@@ -52,11 +52,11 @@
 
   /* ---------- إعدادات النسخة اللي بتتباع (سطر واحد لكل حاجة) ---------- */
   var CONFIG = {
-    price: 50,
+    price: 80,
     currency: 'جنيه',
     trialMinutes: 2880,                /* التجربة يومين كاملين (48 ساعة) */
     storeUrl: 'https://moza-store.moza-moza11222.workers.dev',  /* لينك المتجر */
-    launch: { price: 50, endsAt: '2026-12-10T14:20:00+02:00' },  /* سعر الإطلاق لحد امتى */
+    launch: { price: 56, endsAt: '2027-01-01T23:59:00+02:00' },  /* سعر الإطلاق لحد امتى */
     whatsapp: '201276840850',          /* بديل مؤقت لحد ما المتجر يجهز */
     unlockHash: '6851dded79961036ee53b3ad531ca3978714ed716d2b64cf608dd3c759f3e570'   /* SHA-256 لكود الفتح */
   };
@@ -733,7 +733,7 @@
     if (priceEl) priceEl.innerHTML = priceNow() + ' <small>' + CONFIG.currency + '</small>';
     if (note) {
       note.hidden = !on;
-      if (on) note.textContent = 'سعر الإطلاق لحد ' + promoLabel() + '، وبعدها يرجع ' + CONFIG.price + ' ' + CONFIG.currency + '.';
+      if (on) note.textContent = 'عرض آخر السنة لحد ' + promoLabel() + '، وبعدها يرجع ' + CONFIG.price + ' ' + CONFIG.currency + '.';
     }
     document.body.classList.toggle('promo-on', !!on);
   }
